@@ -1,0 +1,24 @@
+from gpiozero import DigitalInputDevice
+import paho.mqtt.client as mqtt
+from time import sleep
+ 
+capteur = DigitalInputDevice(17)
+ 
+client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+client.connect("localhost", 1883, 60)
+ 
+print("Capteur de gaz + MQTT démarré")
+ 
+while True:
+ 
+    if capteur.value == 0:
+        # Gaz détecté
+        client.publish("capteur/gaz", "1")
+        print("GAZ DETECTE = 1")
+    else:
+        # Aucun gaz
+        client.publish("capteur/gaz", "0")
+        print("AUCUN GAZ = 0")
+ 
+    sleep(1)
+  
