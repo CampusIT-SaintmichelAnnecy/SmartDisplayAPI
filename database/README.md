@@ -60,3 +60,5 @@ vendor\bin\phinx rollback -e development -t 0
 | `content` | contenus diffusés, statut de modération | → `user` |
 
 Toutes les clés étrangères sont en `ON DELETE RESTRICT` : on ne peut pas supprimer une ligne encore référencée.
+
+| `sensor` | inventaire des capteurs, une ligne par grandeur mesurée (SCD41 → co2, température, humidité) | → `room` |
