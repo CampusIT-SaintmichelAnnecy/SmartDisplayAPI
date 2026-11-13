@@ -1,6 +1,6 @@
 # Base de données Smart Display (rôle C)
 
-MySQL 8 · migrations Phinx 0.16 · branche `zotav/bdd`
+MySQL 8 · migrations Phinx 0.16 · branche `zotav/bdd` · alignée sur le contrat MQTT v1
 
 ## Prérequis
 
@@ -31,14 +31,17 @@ composer install
 | `DB_NAME` | `smart_display` |
 | `DB_USER` | `sd_dev` |
 | `DB_PASS` | aucune, obligatoire |
+| `DEMO_ADMIN_PASSWORD` | aucune, obligatoire pour `DemoSeeder` |
+| `DEMO_DAYS` | `7` (jours de mesures de démo) |
 
-Le mot de passe n'est jamais écrit dans un fichier du dépôt.
+Aucun mot de passe n'est écrit dans un fichier du dépôt.
 
 ## 4. Construire la base
 
 ```powershell
 vendor\bin\phinx migrate -e development
 vendor\bin\phinx seed:run -e development -s RoleSeeder
+vendor\bin\phinx seed:run -e development -s DemoSeeder
 ```
 
 Pour repartir de zéro (supprime toutes les tables et leurs données) :
@@ -47,18 +50,27 @@ Pour repartir de zéro (supprime toutes les tables et leurs données) :
 vendor\bin\phinx rollback -e development -t 0
 ```
 
-## Tables (V1)
+## Règles pour tous ceux qui se connectent
+
+- **Dates en UTC.** Exécuter `SET time_zone = '+00:00'` juste après la connexion (en PHP : `PDO::MYSQL_ATTR_INIT_COMMAND`).
+- **Codes texte**, comme dans les topics MQTT : salle `b204`, zone `batiment-b`, écran `self`. Minuscules, chiffres et tirets. La zone `global` est interdite (topic réservé).
+- **Requêtes** prêtes à l'emploi dans `sql/requetes_api.sql` (API et ingestion MQTT).
+
+## Tables
 
 | Table | Contenu | Lien |
 |---|---|---|
-| `role` | admin, editeur, lecteur, device (seed) | |
-| `zone` | regroupements : hall, self, couloir BTS… | |
-| `room` | salles | → `zone` |
+| `role` | admin, editor, reader, device (seed) | |
 | `user` | comptes, mot de passe en hash argon2 | → `role` |
-| `display` | écrans, dernier heartbeat | → `room` |
-| `measurement` | mesures capteurs, unique par (salle, type, instant). **Provisoire**, à valider avec le contrat MQTT | → `room` |
-| `content` | contenus diffusés, statut de modération | → `user` |
+| `zone` | regroupements de salles, avec un `code` unique | |
+| `room` | salles, avec un `code` unique | → `zone` |
+| `display` | écrans, `code` unique, dernier état du heartbeat (status, cpu, cpu_temp, uptime_s, page) | → `room` |
+| `measurement` | mesures, unique par (salle, type, instant) : un message MQTT en double est ignoré | → `room` |
+| `sensor` | inventaire des capteurs, une ligne par grandeur mesurée | → `room` |
+| `content` | contenus (announcement, event, image, video, flyer, url), période de diffusion, durée, priorité, statut de modération | → `user` |
+| `content_zone` | zones ciblées par chaque contenu (plusieurs possibles) | → `content`, `zone` |
+| `alert` | alertes d'une zone, ou de tout le parc si `zone_id` est vide ; une seule alerte active par zone | → `zone`, `user` |
 
-Toutes les clés étrangères sont en `ON DELETE RESTRICT` : on ne peut pas supprimer une ligne encore référencée.
+Les clés étrangères sont en `ON DELETE RESTRICT` : on ne peut pas supprimer une ligne encore référencée. Exception : supprimer un contenu supprime ses lignes `content_zone`.
 
-| `sensor` | inventaire des capteurs, une ligne par grandeur mesurée (SCD41 → co2, température, humidité) | → `room` |
+Seuls les contenus au statut `valide` et dans leur période de diffusion s'affichent sur les écrans.

@@ -7,15 +7,11 @@ use Phinx\Seed\AbstractSeed;
 class RoleSeeder extends AbstractSeed
 {
     /**
-     * Run Method.
-     *
-     * Write your database seeder using this method.
-     *
-     * More information on writing seeders is available here:
-     * https://book.cakephp.org/phinx/0/en/seeding.html
+     * Les 4 rôles du contrat. INSERT IGNORE : relançable sans doublon
+     * grâce à l'index unique uq_role_name.
      */
     public function run(): void
     {
-        $this->execute("INSERT IGNORE INTO role (name) VALUES ('admin'), ('editeur'), ('lecteur'), ('device')");
+        $this->execute("INSERT IGNORE INTO role (name) VALUES ('admin'), ('editor'), ('reader'), ('device')");
     }
 }

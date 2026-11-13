@@ -5,8 +5,9 @@ declare(strict_types=1);
 use Phinx\Seed\AbstractSeed;
 
 /**
- * Données de démonstration (fictives) : zones, salles, écrans, capteurs,
- * un compte admin, un contenu et plusieurs jours de mesures.
+ * Données de démonstration FICTIVES, alignées sur les exemples du contrat du prof :
+ * zones batiment-b et hall, salles b204 et hall, écrans self (b204) et hall (hall).
+ * La salle f101 (capteurs réels) n'est pas encore créée : sa zone et son écran sont à confirmer.
  *
  * À lancer sur une base qui vient d'être migrée, après RoleSeeder.
  * Mot de passe du compte admin : variable d'environnement DEMO_ADMIN_PASSWORD.
@@ -32,42 +33,44 @@ class DemoSeeder extends AbstractSeed
             return;
         }
         $days = (int) (getenv('DEMO_DAYS') ?: 7);
-
-        // 2. Zones
-        $this->table('zone')->insert([
-            ['name' => 'Hall'],
-            ['name' => 'Self'],
-            ['name' => 'Couloir BTS'],
-            ['name' => 'Bâtiment B'],
-        ])->saveData();
-        $zones = $this->idsBy('zone', 'name');
-
-        // 3. Salles (code = nom de la salle dans les topics MQTT)
-        $this->table('room')->insert([
-            ['zone_id' => $zones['Hall'],        'code' => 'hall',        'name' => 'Hall'],
-            ['zone_id' => $zones['Self'],        'code' => 'self',        'name' => 'Self'],
-            ['zone_id' => $zones['Couloir BTS'], 'code' => 'couloir-bts', 'name' => 'Couloir BTS'],
-            ['zone_id' => $zones['Bâtiment B'],  'code' => 'b12',         'name' => 'Salle B12'],
-        ])->saveData();
-        $rooms = $this->idsBy('room', 'code');
-
-        // 4. Écrans : trois en ligne, un hors ligne (dernier heartbeat il y a 1 h)
         $now = time();
-        $recent = gmdate('Y-m-d H:i:s', $now - 20);
-        $old = gmdate('Y-m-d H:i:s', $now - 3600);
+
+        // 2. Zones (code = nom dans les topics contents/{zone} et alerts/{zone})
+        $this->table('zone')->insert([
+            ['code' => 'batiment-b', 'name' => 'Bâtiment B'],
+            ['code' => 'hall',       'name' => 'Hall'],
+        ])->saveData();
+        $zones = $this->idsByCode('zone');
+
+        // 3. Salles (code = nom dans les topics sensors/{salle}/...)
+        $this->table('room')->insert([
+            ['zone_id' => $zones['batiment-b'], 'code' => 'b204', 'name' => 'Salle B204'],
+            ['zone_id' => $zones['hall'],       'code' => 'hall', 'name' => 'Hall'],
+        ])->saveData();
+        $rooms = $this->idsByCode('room');
+
+        // 4. Écrans : self en ligne (dernier état du contrat), hall hors ligne (Last Will)
         $this->table('display')->insert([
-            ['room_id' => $rooms['hall'],        'name' => 'ecran-hall',        'ip_address' => '192.168.50.11', 'version' => '0.1.0', 'last_heartbeat_at' => $recent],
-            ['room_id' => $rooms['self'],        'name' => 'ecran-self',        'ip_address' => '192.168.50.12', 'version' => '0.1.0', 'last_heartbeat_at' => $recent],
-            ['room_id' => $rooms['couloir-bts'], 'name' => 'ecran-couloir-bts', 'ip_address' => '192.168.50.13', 'version' => '0.1.0', 'last_heartbeat_at' => $recent],
-            ['room_id' => $rooms['b12'],         'name' => 'ecran-b12',         'ip_address' => '192.168.50.14', 'version' => '0.1.0', 'last_heartbeat_at' => $old],
+            [
+                'room_id' => $rooms['b204'], 'code' => 'self', 'name' => 'Écran self',
+                'ip_address' => '192.168.50.11', 'version' => '1.3.0',
+                'last_heartbeat_at' => gmdate('Y-m-d H:i:s', $now - 20),
+                'status' => 'online', 'cpu' => 23.5, 'cpu_temp' => 52.1, 'uptime_s' => 86400, 'page' => 'meteo',
+            ],
+            [
+                'room_id' => $rooms['hall'], 'code' => 'hall', 'name' => 'Écran hall',
+                'ip_address' => '192.168.50.12', 'version' => '1.3.0',
+                'last_heartbeat_at' => gmdate('Y-m-d H:i:s', $now - 3600),
+                'status' => 'offline', 'cpu' => null, 'cpu_temp' => null, 'uptime_s' => null, 'page' => null,
+            ],
         ])->saveData();
 
-        // 5. Capteurs (inventaire, d'après le code de l'équipe Edge)
+        // 5. Capteurs dont le modèle est connu (code de l'équipe Edge).
+        //    Température, humidité et bruit : modèles à confirmer, donc pas encore inventoriés.
         $this->table('sensor')->insert([
-            ['room_id' => $rooms['couloir-bts'], 'model' => 'SDS011', 'type' => 'pm25',     'unit' => 'µg/m³', 'bus' => 'UART'],
-            ['room_id' => $rooms['couloir-bts'], 'model' => 'SDS011', 'type' => 'pm10',     'unit' => 'µg/m³', 'bus' => 'UART'],
-            ['room_id' => $rooms['b12'],         'model' => 'MQ-7',   'type' => 'co',       'unit' => 'ppm',   'bus' => 'ANALOG'],
-            ['room_id' => $rooms['hall'],        'model' => 'PIR',    'type' => 'presence', 'unit' => 'bool',  'bus' => 'GPIO'],
+            ['room_id' => $rooms['b204'], 'model' => 'SDS011', 'type' => 'pm25',     'unit' => 'µg/m³', 'bus' => 'UART'],
+            ['room_id' => $rooms['b204'], 'model' => 'SDS011', 'type' => 'pm10',     'unit' => 'µg/m³', 'bus' => 'UART'],
+            ['room_id' => $rooms['b204'], 'model' => 'PIR',    'type' => 'presence', 'unit' => 'bool',  'bus' => 'GPIO'],
         ])->saveData();
 
         // 6. Compte admin fictif (le mot de passe n'est stocké que sous forme de hash)
@@ -81,16 +84,48 @@ class DemoSeeder extends AbstractSeed
         ])->saveData();
         $adminId = (int) $this->fetchRow("SELECT id FROM `user` WHERE email = 'admin@smartdisplay.local'")['id'];
 
-        // 7. Un contenu validé
+        // 7. Contenus : un validé sur les deux zones, un en attente (ne doit pas s'afficher),
+        //    un validé mais expiré (ne doit pas s'afficher non plus)
         $this->table('content')->insert([
-            'author_id' => $adminId,
-            'type' => 'texte',
-            'title' => 'Bienvenue',
-            'body' => 'Bienvenue sur le Smart Display du lycée.',
-            'moderation_status' => 'valide',
+            [
+                'author_id' => $adminId, 'type' => 'announcement', 'title' => 'Bienvenue',
+                'body' => 'Bienvenue sur le Smart Display du lycée.',
+                'start_at' => gmdate('Y-m-d H:i:s', $now - 86400), 'end_at' => gmdate('Y-m-d H:i:s', $now + 30 * 86400),
+                'duration_s' => 10, 'priority' => 1, 'moderation_status' => 'valide',
+            ],
+            [
+                'author_id' => $adminId, 'type' => 'event', 'title' => 'Portes ouvertes',
+                'body' => 'Samedi de 9 h à 13 h.',
+                'start_at' => gmdate('Y-m-d H:i:s', $now - 86400), 'end_at' => gmdate('Y-m-d H:i:s', $now + 30 * 86400),
+                'duration_s' => 15, 'priority' => 0, 'moderation_status' => 'en_attente',
+            ],
+            [
+                'author_id' => $adminId, 'type' => 'announcement', 'title' => 'Message expiré',
+                'body' => 'Ce contenu est terminé.',
+                'start_at' => gmdate('Y-m-d H:i:s', $now - 10 * 86400), 'end_at' => gmdate('Y-m-d H:i:s', $now - 86400),
+                'duration_s' => 10, 'priority' => 0, 'moderation_status' => 'valide',
+            ],
+        ])->saveData();
+        $contents = [];
+        foreach ($this->fetchAll('SELECT id, title FROM content') as $row) {
+            $contents[$row['title']] = (int) $row['id'];
+        }
+        $this->table('content_zone')->insert([
+            ['content_id' => $contents['Bienvenue'],       'zone_id' => $zones['batiment-b']],
+            ['content_id' => $contents['Bienvenue'],       'zone_id' => $zones['hall']],
+            ['content_id' => $contents['Portes ouvertes'], 'zone_id' => $zones['hall']],
+            ['content_id' => $contents['Message expiré'],  'zone_id' => $zones['hall']],
         ])->saveData();
 
-        // 8. Mesures : une valeur par minute, plus élevées en journée
+        // 8. Une alerte d'exercice PPMS, déjà fermée (aucune alerte active)
+        $this->table('alert')->insert([
+            'zone_id' => null, 'type' => 'ppms', 'level' => 'critical',
+            'title' => 'Exercice de confinement', 'message' => 'Exercice terminé.',
+            'active' => 0, 'created_by' => $adminId,
+            'closed_at' => gmdate('Y-m-d H:i:s', $now - 2 * 86400),
+        ])->saveData();
+
+        // 9. Mesures de la salle b204 : une valeur par minute et par type, plus fortes en journée
         mt_srand(42); // mêmes valeurs à chaque exécution
         $start = intdiv($now, 60) * 60 - $days * 86400;
         $table = $this->table('measurement');
@@ -98,15 +133,22 @@ class DemoSeeder extends AbstractSeed
         for ($t = $start; $t < $now; $t += 60) {
             $at = gmdate('Y-m-d H:i:s', $t);
             $hour = ((int) gmdate('G', $t) + 1) % 24; // heure française approximative
+            $weekday = (int) gmdate('N', $t) <= 5;
             $day = max(0.0, sin(($hour - 7) / 12 * M_PI)); // 0 la nuit, 1 vers 13 h
+            $inClass = $weekday && $hour >= 8 && $hour < 18;
 
             $pm25 = 8 + 7 * $day + mt_rand(-20, 20) / 10;
-            $pm10 = $pm25 * 1.6 + mt_rand(-20, 20) / 10;
-            $co = max(0.0, 1.2 + 2.5 * $day + mt_rand(-5, 5) / 10);
-
-            $batch[] = ['room_id' => $rooms['couloir-bts'], 'type' => 'pm25', 'value' => round($pm25, 1), 'unit' => 'µg/m³', 'measured_at' => $at];
-            $batch[] = ['room_id' => $rooms['couloir-bts'], 'type' => 'pm10', 'value' => round($pm10, 1), 'unit' => 'µg/m³', 'measured_at' => $at];
-            $batch[] = ['room_id' => $rooms['b12'],         'type' => 'co',   'value' => round($co, 1),   'unit' => 'ppm',   'measured_at' => $at];
+            $values = [
+                'pm25'        => [round($pm25, 1), 'µg/m³'],
+                'pm10'        => [round($pm25 * 1.6 + mt_rand(-20, 20) / 10, 1), 'µg/m³'],
+                'temperature' => [round(19 + 3 * $day + mt_rand(-5, 5) / 10, 1), '°C'],
+                'humidity'    => [round(45 + 8 * $day + mt_rand(-20, 20) / 10, 1), '%'],
+                'noise'       => [round(($inClass ? 55 : 32) + mt_rand(-60, 60) / 10, 1), 'dBA'],
+                'presence'    => [($inClass && mt_rand(1, 10) <= 8) ? 1 : 0, 'bool'],
+            ];
+            foreach ($values as $type => [$value, $unit]) {
+                $batch[] = ['room_id' => $rooms['b204'], 'type' => $type, 'value' => $value, 'unit' => $unit, 'measured_at' => $at];
+            }
 
             if (count($batch) >= 1500) {
                 $table->insert($batch)->saveData();
@@ -119,13 +161,13 @@ class DemoSeeder extends AbstractSeed
     }
 
     /**
-     * Renvoie [valeur de la colonne => id] pour une table, par exemple ['hall' => 1].
+     * Renvoie [code => id] pour une table qui a une colonne code, par exemple ['b204' => 1].
      */
-    private function idsBy(string $table, string $column): array
+    private function idsByCode(string $table): array
     {
         $ids = [];
-        foreach ($this->fetchAll("SELECT id, $column FROM $table") as $row) {
-            $ids[$row[$column]] = (int) $row['id'];
+        foreach ($this->fetchAll("SELECT id, code FROM $table") as $row) {
+            $ids[$row['code']] = (int) $row['id'];
         }
         return $ids;
     }
