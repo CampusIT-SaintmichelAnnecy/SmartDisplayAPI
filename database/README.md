@@ -74,3 +74,23 @@ vendor\bin\phinx rollback -e development -t 0
 Les clés étrangères sont en `ON DELETE RESTRICT` : on ne peut pas supprimer une ligne encore référencée. Exception : supprimer un contenu supprime ses lignes `content_zone`.
 
 Seuls les contenus au statut `valide` et dans leur période de diffusion s'affichent sur les écrans.
+
+## Comptes MySQL de l'application
+
+Un compte par service, avec les seuls droits nécessaires (moindre privilège).
+Les mots de passe ne sont jamais dans le dépôt : ils sont fournis par variables d'environnement.
+
+| Compte | Utilisé par | Droits sur `smart_display` |
+|---|---|---|
+| `sd_dev` | migrations Phinx, développement | tous les droits |
+| `sd_api` | API Slim (rôle A) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur toutes les tables ; pas de `CREATE`, `ALTER` ni `DROP` |
+| `sd_ingest` | ingestion MQTT (rôle B) | `INSERT` sur `measurement` ; `SELECT` sur `room` et `display` ; `UPDATE` de `display` limité à `status`, `version`, `cpu`, `cpu_temp`, `uptime_s`, `page`, `last_heartbeat_at` |
+| `sd_grafana` | Grafana | `SELECT` sur `zone`, `room`, `display`, `sensor`, `measurement` ; pas d'accès à `user`, `content`, `alert` |
+
+Tests du 16/11/2026 :
+- `sd_grafana` lit `user` → refusé (1142)
+- `sd_ingest` modifie `display.name` → refusé (1143)
+- `sd_ingest` modifie `display.status` → accepté
+- `sd_api` fait `DROP TABLE` → refusé (1142)
+
+En local, les comptes sont créés pour l'hôte `localhost`. Sous Docker et sur Azure, l'hôte sera différent : à définir avec le rôle D.
