@@ -1,0 +1,36 @@
+# ACL du broker local - recopiée du contrat du prof (v1 du 12 octobre 2026)
+# Un compte qui n'apparaît pas ici n'a aucun droit.
+
+# Écran du self (salle b204)
+user display-self
+topic write sensors/b204/#
+topic write displays/self/status
+topic write displays/self/cmd/ack
+topic read displays/self/cmd
+topic read contents/#
+topic read alerts/#
+
+# API Slim locale (équipe C)
+user api
+topic read sensors/#
+topic read displays/+/status
+topic read displays/+/cmd/ack
+topic write displays/+/cmd
+topic write contents/#
+topic write alerts/#
+
+# Pi de la salle F101 (capteurs : pm25, pm10, presence, temperature, humidity, noise)
+# A TRANCHER : est-ce l'écran « self » ou un autre ? Compte et id d'écran à confirmer.
+# Modèle, à décommenter une fois le nom du compte et l'id de l'écran connus :
+# user display-f101
+# topic write sensors/f101/#
+# topic write displays/<id_ecran>/status
+# topic write displays/<id_ecran>/cmd/ack
+# topic read displays/<id_ecran>/cmd
+# topic read contents/#
+# topic read alerts/#
+
+# A TRANCHER avant v1.0 (voir le doc « Contrat MQTT v1 ») :
+#  - compte display-hall et autres écrans
+#  - compte pour l'ingestion en base si ce n'est pas l'API
+#  - compte admin desktop (ou passage par l'API uniquement)
