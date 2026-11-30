@@ -1,0 +1,24 @@
+# Specifique au serveur Azure : HTTPS (Caddy + Let's Encrypt) devant l'API.
+# L'API n'est plus publiee directement, seul Caddy ecoute sur 80/443.
+# Sur le serveur, ce fichier est copie en docker-compose.override.yml.
+services:
+  api:
+    ports: !reset []
+  caddy:
+    image: caddy:2
+    container_name: smartdisplay-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - backend
+volumes:
+  caddy_data:
+  caddy_config:
