@@ -26,11 +26,10 @@ services:
     container_name: smartdisplay-mosquitto
     restart: unless-stopped
     volumes:
-      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
       - mosquitto_data:/mosquitto/data
-      - mosquitto_log:/mosquitto/log
     ports:
-      - "1883:1883"
       - "8883:8883"
     networks:
       - backend
@@ -72,4 +71,3 @@ networks:
 volumes:
   mysql_data:
   mosquitto_data:
-  mosquitto_log:

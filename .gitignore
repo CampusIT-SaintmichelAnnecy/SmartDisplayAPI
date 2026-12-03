@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 mysql_data/
 mosquitto_data/
+
+
+# Secrets Mosquitto : jamais dans Git
+infra/mosquitto/config/passwd
+infra/mosquitto/certs/*.key
+infra/mosquitto/certs/*.csr
+infra/mosquitto/certs/*.srl
+infra/mosquitto/certs/*.ext
+infra/mosquitto/certs/server.crt
+infra/.env
