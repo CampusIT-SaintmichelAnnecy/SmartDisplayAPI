@@ -61,6 +61,7 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_TOPIC_BASE: sensors/couloir-bts
+      READ_INTERVAL: "3"
     networks:
       - backend
 
