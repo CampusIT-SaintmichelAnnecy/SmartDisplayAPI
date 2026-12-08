@@ -1,6 +1,6 @@
 # Specifique au serveur Azure : HTTPS (Caddy + Let's Encrypt) devant l'API.
 # L'API n'est plus publiee directement, seul Caddy ecoute sur 80/443.
-# Sur le serveur, ce fichier est copie en docker-compose.override.yml.
+# Sur le serveur, ce fichier est copie en docker-compose.override.yml (par infra/deploy/deploy.sh).
 services:
   api:
     ports: !reset []
@@ -15,6 +15,7 @@ services:
       - "443:443"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./mosquitto/certs/ca.crt:/srv/mqtt-ca.crt:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
