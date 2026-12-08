@@ -14,14 +14,18 @@ if [ "$NEW" = "$OLD" ] && [ "${1:-}" != "--force" ]; then exit 0; fi
 git checkout -q --force "$NEW"
 h(){ (cd $I && find mosquitto/config caddy -type f ! -name passwd 2>/dev/null | sort | xargs -r cat | sha256sum); }
 BEFORE=$(h)
-# Les secrets et les certificats du serveur ne viennent jamais du depot
-rsync -a --exclude .env --exclude mosquitto/config/passwd --exclude mosquitto/certs/ --exclude backup/ $R/infra/ $I/
-[ -f $I/docker-compose.azure.yml ] && cp $I/docker-compose.azure.yml $I/docker-compose.override.yml
+# 1. On prepare la nouvelle version dans un dossier a part et on la valide AVANT de toucher au serveur.
+#    Les secrets et les certificats du serveur ne viennent jamais du depot.
+S=$B/stage; rm -rf $S; cp -a $I $S
+rsync -a --exclude .env --exclude mosquitto/config/passwd --exclude mosquitto/certs/ --exclude backup/ $R/infra/ $S/
+[ -f $S/docker-compose.azure.yml ] && cp $S/docker-compose.azure.yml $S/docker-compose.override.yml
+if ! (cd $S && docker compose -p infra config -q); then log "ECHEC ${NEW:0:7} : docker-compose invalide, rien n'est change sur le serveur"; rm -rf $S; exit 1; fi
+# 2. Valide : on l'applique.
+rsync -a --exclude .env --exclude mosquitto/config/passwd --exclude mosquitto/certs/ $S/ $I/; rm -rf $S
 [ -d $R/infra/backup ] && cp $R/infra/backup/*.sh $B/backup/ && chmod 700 $B/backup/*.sh
 chown 1883:1883 $I/mosquitto/config/acl $I/mosquitto/config/passwd; chmod 640 $I/mosquitto/config/acl $I/mosquitto/config/passwd
 cd $I
-if ! docker compose config -q; then log "ECHEC $NEW : docker-compose invalide, rien n'est relance"; exit 1; fi
-docker compose up -d --remove-orphans >/dev/null 2>&1
+docker compose up -d --build --remove-orphans >/dev/null 2>&1
 [ "$BEFORE" != "$(h)" ] && docker compose restart mosquitto caddy >/dev/null 2>&1 || true
 echo "$NEW" > $D/deployed
 log "OK deploye ${NEW:0:7} (avant : ${OLD:0:7}) $(cd $R && git log -1 --format='%s' | cut -c1-60)"
