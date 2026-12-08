@@ -29,6 +29,19 @@ topic read displays/+/cmd/ack
 user capteurs-f101
 topic write sensors/f101/#
 
-# A venir (contrat v1.1) :
-#  - compte de l'écran de la salle F101 : display-<code>, code à confirmer par Zotav
-#  - compte bridge-lycee pour le pont broker du lycée -> Azure (config par Valeria)
+# Écran de la salle F101 (code provisoire, à confirmer par Zotav)
+user display-ecran-f101
+topic write displays/ecran-f101/status
+topic write displays/ecran-f101/cmd/ack
+topic read displays/ecran-f101/cmd
+topic read contents/#
+topic read alerts/#
+
+# Pont du broker du lycée vers Azure
+user bridge-lycee
+topic write sensors/#
+topic write displays/+/status
+topic write displays/+/cmd/ack
+topic read alerts/#
+topic read displays/+/cmd
+topic read contents/#
