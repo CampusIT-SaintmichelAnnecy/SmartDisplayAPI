@@ -5,7 +5,9 @@ services:
   api:
     ports: !reset []
   caddy:
-    image: caddy:2
+    # Caddy + module de limitation de debit (voir caddy/Dockerfile)
+    build: ./caddy
+    image: smartdisplay-caddy:ratelimit
     container_name: smartdisplay-caddy
     restart: unless-stopped
     depends_on:
