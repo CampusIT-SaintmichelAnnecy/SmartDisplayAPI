@@ -1,5 +1,14 @@
+# HTTPS devant l'API (Caddy + Let's Encrypt), serveur Azure
 smartdisplay-houda.denmarkeast.cloudapp.azure.com {
-	reverse_proxy api:80
+	# Certificat public de la CA MQTT, a telecharger par les clients
+	handle /mqtt-ca.crt {
+		root * /srv
+		header Content-Type "application/x-pem-file"
+		file_server
+	}
+	handle {
+		reverse_proxy api:80
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
