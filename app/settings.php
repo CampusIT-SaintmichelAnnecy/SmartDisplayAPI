@@ -14,7 +14,7 @@ return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
         SettingsInterface::class => function () {
             return new Settings([
-                'displayErrorDetails' => true, // À désactiver en production
+                'displayErrorDetails' => Env::get('APP_DEBUG', '0') === '1', // details des erreurs seulement si APP_DEBUG=1 (jamais en prod)
                 'logError'            => false,
                 'logErrorDetails'     => false,
 
@@ -31,7 +31,7 @@ return function (ContainerBuilder $containerBuilder) {
                 'db' => [
                     'host'     => Env::get('DB_HOST', '127.0.0.1'),
                     'port'     => (int) Env::get('DB_PORT', '3306'),
-                    'database' => Env::get('DB_NAME', 'smartdisplay'),
+                    'database' => Env::get('DB_NAME', 'smart_display'),
                     'username' => Env::get('DB_USER', 'root'),
                     'password' => Env::get('DB_PASSWORD', ''),
                     'charset'  => 'utf8mb4',
