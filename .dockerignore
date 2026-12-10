@@ -14,3 +14,11 @@ logs/
 *.log
 .vscode/
 .idea/
+
+# Jamais dans l image : secrets et dossiers des autres blocs
+**/.env
+**/.env.*
+!**/.env.example
+infra/
+database/
+capteurs/
