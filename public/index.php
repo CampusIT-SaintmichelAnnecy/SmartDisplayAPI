@@ -49,9 +49,13 @@ $callableResolver = $app->getCallableResolver();
 $middleware = require __DIR__ . '/../app/middleware.php';
 $middleware($app);
 
-// Enregistrement des routes
+// Enregistrement des routes principales
 $routes = require __DIR__ . '/../app/routes.php';
 $routes($app);
+
+// Enregistrement des routes JWT
+$jwtRoutes = require __DIR__ . '/../src/routes/routesJWT.php';
+$jwtRoutes($app);
 
 /** @var SettingsInterface $settings */
 $settings = $container->get(SettingsInterface::class);
