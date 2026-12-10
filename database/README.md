@@ -94,3 +94,24 @@ Tests du 16/11/2026 :
 - `sd_api` fait `DROP TABLE` → refusé (1142)
 
 En local, les comptes sont créés pour l'hôte `localhost`. Sous Docker et sur Azure, l'hôte sera différent : à définir avec le rôle D.
+
+## Besoins de l'écran (ajoutés le 10/12/2026)
+
+| Table | Contenu | Lien |
+|---|---|---|
+| `measure_type` | grandeurs mesurées : libellé, unité, décimales, plage physique du capteur | |
+| `threshold` | seuils d'une grandeur (Bon, Moyen…) avec couleur et alerte ; règle `min <= valeur < max` | → `measure_type` |
+| `setting` | réglages de l'écran (météo, durées, délai d'un capteur silencieux) | |
+| `course` | emploi du temps par salle (1 = lundi … 7 = dimanche) | → `room` |
+| `job_offer` | offres de stage (`internship`), d'alternance (`apprenticeship`) et d'emploi (`job`) | |
+
+`content` a deux nouvelles colonnes : `category` (Important, BDE…) et `event_at` (date d'un événement, différente de la période d'affichage `start_at` / `end_at`).
+
+Vues pour l'écran, l'API et Grafana, en `SQL SECURITY INVOKER` (une vue ne donne pas plus de droits que les tables) :
+`v_latest_measurements`, `v_active_contents`, `v_upcoming_events`, `v_active_job_offers`, `v_today_courses`.
+
+Seeds : `ReferenceSeeder` (grandeurs, seuils, réglages ; aussi en production), `DemoScreenSeeder` (démo fictive).
+
+Droits ajoutés : `sd_grafana` lit aussi `measure_type`, `threshold` et `v_latest_measurements` ; `sd_ingest` lit `measure_type` pour rejeter les valeurs hors plage.
+
+Les codes de salle, de zone et d'écran sont vérifiés en minuscules strictes : `F101` est refusé, `f101` est accepté.
