@@ -3,3 +3,18 @@ __pycache__/
 *.pyc
 mysql_data/
 mosquitto_data/
+
+# IDE et fichiers locaux
+.idea/
+.vscode/
+.phpunit.result.cache
+
+# Dependances Composer
+/vendor/
+vendor/
+composer.phar
+
+# Variables d'environnement
+.env
+.env.*
+!.env.example
