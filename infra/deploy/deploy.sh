@@ -31,6 +31,9 @@ if [ -n "$DF" ] && [ "$DF" != "$(cat $D/caddy-dockerfile.sha 2>/dev/null)" ]; th
   log "Construction de l'image Caddy (Dockerfile modifie)"
   nice -n 10 docker compose build caddy >/dev/null 2>&1 && echo "$DF" > $D/caddy-dockerfile.sha
 fi
+# Images construites depuis le depot (API, worker MQTT...) : reconstruites a chaque deploiement (rapide grace au cache)
+SV=$(docker compose config --services | grep -vx caddy | tr '\n' ' ')
+if ! nice -n 10 docker compose build $SV >/dev/null 2>&1; then log "ECHEC ${NEW:0:7} : construction des images impossible, les conteneurs actuels restent en place"; exit 1; fi
 docker compose up -d --remove-orphans >/dev/null 2>&1
 [ "$BEFORE" != "$(h)" ] && docker compose restart mosquitto caddy >/dev/null 2>&1 || true
 echo "$NEW" > $D/deployed
