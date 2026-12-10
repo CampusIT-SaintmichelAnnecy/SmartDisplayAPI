@@ -82,7 +82,8 @@ services:
       MQTT_PORT: 8883
       MQTT_WORKER_USERNAME: worker
       MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD}
-      MQTT_WORKER_CLIENT_ID: smartdisplay-worker
+      # Identifiant propre au serveur : un worker lance en local ne lui vole pas sa session
+      MQTT_WORKER_CLIENT_ID: smartdisplay-worker-azure
     networks:
       - backend
 
