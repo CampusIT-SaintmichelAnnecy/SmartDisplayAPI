@@ -1,6 +1,5 @@
-
 # PHP 8.4 avec Apache
-FROM php:8.4-apache
+FROM php:8.3-apache
 
 # Extensions nécessaires à l'API et au worker MQTT
 RUN docker-php-ext-install \
