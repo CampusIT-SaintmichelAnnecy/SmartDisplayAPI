@@ -25,7 +25,13 @@ rsync -a --exclude .env --exclude mosquitto/config/passwd --exclude mosquitto/ce
 [ -d $R/infra/backup ] && cp $R/infra/backup/*.sh $B/backup/ && chmod 700 $B/backup/*.sh
 chown 1883:1883 $I/mosquitto/config/acl $I/mosquitto/config/passwd; chmod 640 $I/mosquitto/config/acl $I/mosquitto/config/passwd
 cd $I
-docker compose up -d --build --remove-orphans >/dev/null 2>&1
+# Image Caddy (module rate limit) : on ne la reconstruit que si son Dockerfile a change (~40 min sur la VM)
+DF=$(sha256sum caddy/Dockerfile 2>/dev/null | cut -c1-64 || true)
+if [ -n "$DF" ] && [ "$DF" != "$(cat $D/caddy-dockerfile.sha 2>/dev/null)" ]; then
+  log "Construction de l'image Caddy (Dockerfile modifie)"
+  nice -n 10 docker compose build caddy >/dev/null 2>&1 && echo "$DF" > $D/caddy-dockerfile.sha
+fi
+docker compose up -d --remove-orphans >/dev/null 2>&1
 [ "$BEFORE" != "$(h)" ] && docker compose restart mosquitto caddy >/dev/null 2>&1 || true
 echo "$NEW" > $D/deployed
 log "OK deploye ${NEW:0:7} (avant : ${OLD:0:7}) $(cd $R && git log -1 --format='%s' | cut -c1-60)"
