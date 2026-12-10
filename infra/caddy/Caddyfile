@@ -49,3 +49,14 @@ smartdisplay-houda.denmarkeast.cloudapp.azure.com {
         -Server
     }
 }
+
+# Supervision (Uptime Kuma) : meme nom de domaine et meme certificat, port 3001
+smartdisplay-houda.denmarkeast.cloudapp.azure.com:3001 {
+    reverse_proxy uptime-kuma:3001
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+}
