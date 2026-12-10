@@ -1,0 +1,16 @@
+
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+vendor/
+composer.phar
+.phpunit.result.cache
+coverage/
+logs/
+
+*.log
+.vscode/
+.idea/
