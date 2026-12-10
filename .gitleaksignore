@@ -1,0 +1,4 @@
+# Fuites deja traitees : ces mots de passe MQTT (api, worker) ont ete changes sur le serveur le 10/12/2026.
+# Ils restent dans l'historique Git mais ne fonctionnent plus.
+c6f649abb7f459568dbc243fea04ed2c5ce42343:env.example:smartdisplay-mot-de-passe-en-clair:17
+c6f649abb7f459568dbc243fea04ed2c5ce42343:env.example:smartdisplay-mot-de-passe-en-clair:22
