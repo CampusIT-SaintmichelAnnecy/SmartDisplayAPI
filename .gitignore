@@ -18,3 +18,19 @@ composer.phar
 .env
 .env.*
 !.env.example
+
+# Secrets Mosquitto : jamais dans Git
+infra/mosquitto/config/passwd
+infra/mosquitto/certs/*.key
+infra/mosquitto/certs/*.csr
+infra/mosquitto/certs/*.srl
+infra/mosquitto/certs/*.ext
+infra/mosquitto/certs/server.crt
+infra/.env
+
+# Fichiers de secrets en general : jamais dans Git
+.env.*
+!.env.example
+*.key
+secrets/
+*passwords*.txt

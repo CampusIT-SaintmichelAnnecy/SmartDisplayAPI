@@ -1,13 +1,11 @@
-version: "3.9"
-
 services:
   mysql:
-    image: mysql:8
+    image: mysql:8.4
     container_name: smartdisplay-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: smartdisplay
+      MYSQL_DATABASE: smart_display
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
@@ -15,25 +13,52 @@ services:
     networks:
       - backend
     ports:
-      - "3306:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: smartdisplay-mosquitto
     restart: unless-stopped
     volumes:
-      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
       - mosquitto_data:/mosquitto/data
-      - mosquitto_log:/mosquitto/log
     ports:
-      - "1883:1883"
       - "8883:8883"
     networks:
       - backend
 
+  # PLACEHOLDER : à remplacer par "build:" quand le code de l'API (rôle A) sera prêt
+  api:
+    image: php:8.3-apache
+    container_name: smartdisplay-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Connexion a la base : l'API lit ces variables avec getenv(), aucun mot de passe dans le code
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_display
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "8080:80"
+    networks:
+      - backend
+
+  # Uniquement sur la Raspberry : docker compose --profile pi up -d
   capteur-air:
-    build: ./capteur-air
+    build: ../capteurs/houda-qualite-air
     container_name: smartdisplay-capteur-air
+    profiles: ["pi"]
     privileged: true
     restart: unless-stopped
     depends_on:
@@ -49,8 +74,11 @@ services:
 networks:
   backend:
     driver: bridge
+    # Sous-reseau fixe : les comptes MySQL (sd_api, sd_ingest...) sont limites a 172.18.%
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
 
 volumes:
   mysql_data:
   mosquitto_data:
-  mosquitto_log:

@@ -1,0 +1,47 @@
+# ACL du broker local - recopiée du contrat du prof (v1 du 12 octobre 2026)
+# Un compte qui n'apparaît pas ici n'a aucun droit.
+
+# Écran du self (salle b204)
+user display-self
+topic write sensors/b204/#
+topic write displays/self/status
+topic write displays/self/cmd/ack
+topic read displays/self/cmd
+topic read contents/#
+topic read alerts/#
+
+# API Slim locale (équipe C)
+user api
+topic read sensors/#
+topic read displays/+/status
+topic read displays/+/cmd/ack
+topic write displays/+/cmd
+topic write contents/#
+topic write alerts/#
+
+# Service d'ingestion en base (Ozkan) - lecture seule
+user worker
+topic read sensors/#
+topic read displays/+/status
+topic read displays/+/cmd/ack
+
+# Pi capteurs de la salle F101 (SDS011 : pm25, pm10) - écriture seule
+user capteurs-f101
+topic write sensors/f101/#
+
+# Écran de la salle F101 (code provisoire, à confirmer par Zotav)
+user display-ecran-f101
+topic write displays/ecran-f101/status
+topic write displays/ecran-f101/cmd/ack
+topic read displays/ecran-f101/cmd
+topic read contents/#
+topic read alerts/#
+
+# Pont du broker du lycée vers Azure
+user bridge-lycee
+topic write sensors/#
+topic write displays/+/status
+topic write displays/+/cmd/ack
+topic read alerts/#
+topic read displays/+/cmd
+topic read contents/#
