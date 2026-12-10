@@ -15,6 +15,11 @@ logs/
 .vscode/
 .idea/
 
+# Jamais dans l'image : secrets et dossiers des autres blocs
+**/.env
+**/.env.*
+!**/.env.example
+
 # Dossiers exclus du contexte Docker
 infra/
 database/

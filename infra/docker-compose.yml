@@ -1,3 +1,11 @@
+# Connexion a la base, partagee par l'API et le worker MQTT (valeurs dans le .env, jamais dans Git)
+x-db-env: &db-env
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_NAME: smart_display
+  DB_USER: ${MYSQL_USER}
+  DB_PASSWORD: ${MYSQL_PASSWORD}
+
 services:
   mysql:
     image: mysql:8.4
@@ -34,23 +42,47 @@ services:
     networks:
       - backend
 
-  # PLACEHOLDER : à remplacer par "build:" quand le code de l'API (rôle A) sera prêt
+  # API Slim (role A) : construite depuis le Dockerfile a la racine du depot
   api:
-    image: php:8.3-apache
+    build: ..
+    image: smartdisplay-api
     container_name: smartdisplay-api
     restart: unless-stopped
     depends_on:
       mysql:
         condition: service_healthy
-    # Connexion a la base : l'API lit ces variables avec getenv(), aucun mot de passe dans le code
+    # Aucun mot de passe dans le code : tout vient du .env (lu avec getenv())
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: smart_display
-      DB_USER: ${MYSQL_USER}
-      DB_PASSWORD: ${MYSQL_PASSWORD}
+      <<: *db-env
+      JWT_SECRET: ${JWT_SECRET}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 8883
+      MQTT_API_USERNAME: api
+      MQTT_API_PASSWORD: ${MQTT_API_PASSWORD}
     ports:
       - "8080:80"
+    networks:
+      - backend
+
+  # Ingestion MQTT -> base (sensors/#, displays/+/status, displays/+/cmd/ack), meme image que l'API
+  mqtt-worker:
+    build: ..
+    image: smartdisplay-api
+    container_name: smartdisplay-mqtt-worker
+    command: ["php", "bin/mqtt_worker.php"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      <<: *db-env
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 8883
+      MQTT_WORKER_USERNAME: worker
+      MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD}
+      MQTT_WORKER_CLIENT_ID: smartdisplay-worker
     networks:
       - backend
 
