@@ -14,7 +14,7 @@ return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
         SettingsInterface::class => function () {
             return new Settings([
-                'displayErrorDetails' => false,
+                'displayErrorDetails' => Env::get('APP_DEBUG', '0') === '1',
                 'logError'            => false,
                 'logErrorDetails'     => false,
 
