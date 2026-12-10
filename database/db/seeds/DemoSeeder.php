@@ -7,9 +7,10 @@ use Phinx\Seed\AbstractSeed;
 /**
  * Données de démonstration FICTIVES, alignées sur les exemples du contrat du prof :
  * zones batiment-b et hall, salles b204 et hall, écrans self (b204) et hall (hall).
- * La salle f101 (capteurs réels) n'est pas encore créée : sa zone et son écran sont à confirmer.
+ * La salle réelle f101 et sa zone batiment-b sont créées par une migration (AddRoomF101) :
+ * ce seeder réutilise la zone batiment-b si elle existe déjà.
  *
- * À lancer sur une base qui vient d'être migrée, après RoleSeeder.
+ * À lancer sur une base qui vient d'être migrée, après RoleSeeder. Ignoré si la salle b204 existe déjà.
  * Mot de passe du compte admin : variable d'environnement DEMO_ADMIN_PASSWORD.
  * Nombre de jours de mesures : variable DEMO_DAYS (7 par défaut).
  */
@@ -27,19 +28,25 @@ class DemoSeeder extends AbstractSeed
         if ($password === false || $password === '') {
             throw new RuntimeException('Définir DEMO_ADMIN_PASSWORD avant de lancer DemoSeeder.');
         }
-        $zoneCount = (int) $this->fetchRow('SELECT COUNT(*) AS nb FROM zone')['nb'];
-        if ($zoneCount > 0) {
-            $this->getOutput()->writeln('La base contient déjà des zones : DemoSeeder ignoré.');
+        if ($this->fetchRow("SELECT id FROM room WHERE code = 'b204'") !== false) {
+            $this->getOutput()->writeln('La salle de démo b204 existe déjà : DemoSeeder ignoré.');
             return;
         }
         $days = (int) (getenv('DEMO_DAYS') ?: 7);
         $now = time();
 
         // 2. Zones (code = nom dans les topics contents/{zone} et alerts/{zone})
-        $this->table('zone')->insert([
-            ['code' => 'batiment-b', 'name' => 'Bâtiment B'],
-            ['code' => 'hall',       'name' => 'Hall'],
-        ])->saveData();
+        //    batiment-b peut déjà exister (migration AddRoomF101) : on ne crée que les zones manquantes.
+        $zones = $this->idsByCode('zone');
+        $missing = [];
+        foreach (['batiment-b' => 'Bâtiment B', 'hall' => 'Hall'] as $code => $name) {
+            if (!isset($zones[$code])) {
+                $missing[] = ['code' => $code, 'name' => $name];
+            }
+        }
+        if ($missing !== []) {
+            $this->table('zone')->insert($missing)->saveData();
+        }
         $zones = $this->idsByCode('zone');
 
         // 3. Salles (code = nom dans les topics sensors/{salle}/...)
