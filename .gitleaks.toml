@@ -1,0 +1,12 @@
+# Regles gitleaks du projet Smart Display
+# On garde les regles par defaut et on ajoute les mots de passe en clair dans les fichiers .env / env.example
+[extend]
+useDefault = true
+
+[[rules]]
+id = "smartdisplay-mot-de-passe-en-clair"
+description = "Mot de passe, secret ou jeton ecrit en clair (VAR=valeur)"
+regex = '''(?im)^[ \t]*[A-Z0-9_]*(PASSWORD|PASSWD|PASS|SECRET|TOKEN)[A-Z0-9_]*\s*=\s*['"]?([^\s'"#$]{8,})'''
+secretGroup = 2
+[rules.allowlist]
+regexes = ['''(?i)change_?me''', '''(?i)^<.*>$''', '''(?i)xxx''']

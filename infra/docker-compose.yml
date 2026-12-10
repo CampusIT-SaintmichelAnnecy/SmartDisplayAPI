@@ -1,11 +1,11 @@
 services:
   mysql:
-    image: mysql:8
+    image: mysql:8.4
     container_name: smartdisplay-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: smartdisplay
+      MYSQL_DATABASE: smart_display
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
@@ -42,6 +42,13 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    # Connexion a la base : l'API lit ces variables avec getenv(), aucun mot de passe dans le code
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: smart_display
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "8080:80"
     networks:
@@ -67,6 +74,10 @@ services:
 networks:
   backend:
     driver: bridge
+    # Sous-reseau fixe : les comptes MySQL (sd_api, sd_ingest...) sont limites a 172.18.%
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
 
 volumes:
   mysql_data:

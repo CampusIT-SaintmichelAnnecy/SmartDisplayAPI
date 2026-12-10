@@ -1,0 +1,51 @@
+# HTTPS devant l'API (Caddy + Let's Encrypt), serveur Azure
+# Securite (sprint 4) : en-tetes, CORS, limitation de debit
+{
+    order rate_limit before basicauth
+}
+
+smartdisplay-houda.denmarkeast.cloudapp.azure.com {
+    # Origines autorisees a appeler l'API depuis un navigateur (CORS)
+    @cors_origin header_regexp Origin ^(http://localhost(:[0-9]+)?|https://smartdisplay-houda\.denmarkeast\.cloudapp\.azure\.com)$
+    @preflight {
+        method OPTIONS
+        header_regexp Origin ^(http://localhost(:[0-9]+)?|https://smartdisplay-houda\.denmarkeast\.cloudapp\.azure\.com)$
+    }
+
+    # Certificat public de la CA MQTT, a telecharger par les clients
+    handle /mqtt-ca.crt {
+        root * /srv
+        header Content-Type "application/x-pem-file"
+        file_server
+    }
+
+    handle {
+        # 100 requetes par minute et par adresse IP, au-dela : 429
+        rate_limit {
+            zone api {
+                key {remote_host}
+                events 100
+                window 1m
+            }
+        }
+        header @cors_origin {
+            Access-Control-Allow-Origin "{http.request.header.Origin}"
+            Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+            Access-Control-Allow-Headers "Authorization, Content-Type"
+            Access-Control-Max-Age "600"
+            Vary "Origin"
+        }
+        respond @preflight 204
+        reverse_proxy api:80
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+}

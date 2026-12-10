@@ -13,3 +13,10 @@ infra/mosquitto/certs/*.srl
 infra/mosquitto/certs/*.ext
 infra/mosquitto/certs/server.crt
 infra/.env
+
+# Fichiers de secrets en general : jamais dans Git
+.env.*
+!.env.example
+*.key
+secrets/
+*passwords*.txt
