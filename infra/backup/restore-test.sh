@@ -8,8 +8,8 @@ L=$(ls -1t /opt/smartdisplay/backups/smartdisplay_*.sql.gz | head -1)
 echo "Sauvegarde testee : $L"
 $M -e "DROP DATABASE IF EXISTS restore_test; CREATE DATABASE restore_test"
 gunzip -c "$L" | $M restore_test
-for t in $($M -e "SELECT table_name FROM information_schema.tables WHERE table_schema='smartdisplay' ORDER BY 1"); do
-  a=$($M -e "SELECT COUNT(*) FROM smartdisplay.\`$t\`"); b=$($M -e "SELECT COUNT(*) FROM restore_test.\`$t\`")
+for t in $($M -e "SELECT table_name FROM information_schema.tables WHERE table_schema='smart_display' AND table_type='BASE TABLE' ORDER BY 1"); do
+  a=$($M -e "SELECT COUNT(*) FROM smart_display.\`$t\`"); b=$($M -e "SELECT COUNT(*) FROM restore_test.\`$t\`")
   [ "$a" = "$b" ] && echo "OK   $t : $a lignes" || { echo "ECART $t : $a vs $b"; R=1; }
 done
 $M -e "DROP DATABASE restore_test"
