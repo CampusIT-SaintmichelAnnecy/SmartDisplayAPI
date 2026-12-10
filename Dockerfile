@@ -1,6 +1,11 @@
 # PHP 8.4 avec Apache
 FROM php:8.3-apache
 
+# unzip : nécessaire à Composer pour installer les dépendances (--prefer-dist)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
+
 # Extensions nécessaires à l'API et au worker MQTT
 RUN docker-php-ext-install \
     pdo_mysql \
