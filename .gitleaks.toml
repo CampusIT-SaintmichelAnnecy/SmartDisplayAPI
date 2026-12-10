@@ -6,7 +6,7 @@ useDefault = true
 [[rules]]
 id = "smartdisplay-mot-de-passe-en-clair"
 description = "Mot de passe, secret ou jeton ecrit en clair (VAR=valeur)"
-regex = '''(?im)^[ \t]*[A-Z0-9_]*(PASSWORD|PASSWD|PASS|SECRET|TOKEN)[A-Z0-9_]*\s*=\s*['"]?([^\s'"#$]{8,})'''
+regex = '''(?im)^[ \t]*[A-Z0-9_]*(PASSWORD|PASSWD|PASS|SECRET|TOKEN)[A-Z0-9_]*[ \t]*=[ \t]*['"]?([^\s'"#$]{8,})'''
 secretGroup = 2
 [rules.allowlist]
 regexes = ['''(?i)change_?me''', '''(?i)^<.*>$''', '''(?i)xxx''']
