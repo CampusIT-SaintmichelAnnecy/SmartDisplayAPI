@@ -20,11 +20,21 @@ smartdisplay-houda.denmarkeast.cloudapp.azure.com {
     }
 
     handle {
-        # 100 requetes par minute et par adresse IP, au-dela : 429
+        # Connexion : 10 essais par minute et par adresse IP (contre les essais de mots de passe en serie)
+        @login path /auth/login /api/auth/login
+        rate_limit @login {
+            zone login {
+                key {remote_host}
+                events 10
+                window 1m
+            }
+        }
+        # Reste de l'API : 1000 requetes par minute et par adresse IP, au-dela : 429
+        # (large car tout le lycee sort par la meme adresse IP, ecrans compris)
         rate_limit {
             zone api {
                 key {remote_host}
-                events 100
+                events 1000
                 window 1m
             }
         }
