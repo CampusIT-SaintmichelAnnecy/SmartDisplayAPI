@@ -470,6 +470,246 @@
      }
     }
    ]
+  },
+  {
+   "name": "5. Droits par rôle (compte reader)",
+   "item": [
+    {
+     "name": "Id du rôle reader",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "const r = pm.response.json().find(x => x.name === \"reader\");",
+         "pm.test(\"le rôle reader existe\", () => pm.expect(r).to.not.be.undefined);",
+         "pm.collectionVariables.set(\"readerRoleId\", r.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/roles"
+     }
+    },
+    {
+     "name": "Admin crée un compte reader → 201",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"readerPassword\", \"ci-\" + Math.random().toString(36).slice(2) + Date.now().toString(36));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"readerUserId\", pm.response.json().id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/users",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"lecteur-ci@smartdisplay.local\", \"password\": \"{{readerPassword}}\", \"role_id\": \"{{readerRoleId}}\"}"
+      }
+     }
+    },
+    {
+     "name": "Login reader → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"rôle reader dans la réponse\", () => pm.expect(pm.response.json().role).to.eql(\"reader\"));",
+         "pm.collectionVariables.set(\"readerToken\", pm.response.json().token);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"lecteur-ci@smartdisplay.local\", \"password\": \"{{readerPassword}}\"}"
+      }
+     }
+    },
+    {
+     "name": "Reader peut lire → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200 en lecture\", () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{readerToken}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/zones"
+     }
+    },
+    {
+     "name": "Reader ne peut pas créer de zone → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{readerToken}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/zones",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"code\": \"zone-interdite\", \"name\": \"Interdite\"}"
+      }
+     }
+    },
+    {
+     "name": "Reader ne peut pas ajouter de mesure → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{readerToken}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"room_code\": \"f101\", \"type\": \"pm25\", \"value\": 1, \"unit\": \"µg/m³\"}"
+      }
+     }
+    },
+    {
+     "name": "Reader ne peut pas supprimer un compte → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{readerToken}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/users/{{readerUserId}}"
+     }
+    },
+    {
+     "name": "Admin supprime le compte reader → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/users/{{readerUserId}}"
+     }
+    }
+   ]
   }
  ],
  "variable": [
@@ -479,6 +719,22 @@
   },
   {
    "key": "measurementId",
+   "value": ""
+  },
+  {
+   "key": "readerRoleId",
+   "value": ""
+  },
+  {
+   "key": "readerUserId",
+   "value": ""
+  },
+  {
+   "key": "readerPassword",
+   "value": ""
+  },
+  {
+   "key": "readerToken",
    "value": ""
   }
  ]
