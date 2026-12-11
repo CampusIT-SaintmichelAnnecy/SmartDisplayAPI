@@ -501,5 +501,5 @@ return function (App $app) {
             return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
         });
 
-    })->add(new JwtMiddleware());
+    })->add(new \App\Middleware\RoleMiddleware())->add(new JwtMiddleware());
 };
