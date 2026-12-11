@@ -1,0 +1,5 @@
+# Slim : toutes les requetes qui ne visent pas un vrai fichier passent par index.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
