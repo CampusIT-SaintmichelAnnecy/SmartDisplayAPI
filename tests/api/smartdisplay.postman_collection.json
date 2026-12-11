@@ -1,0 +1,485 @@
+{
+ "info": {
+  "name": "Smart Display API (tests d'intégration)",
+  "description": "Lancée par la CI (job Tests API) sur une base de test neuve : migrations + RoleSeeder + ReferenceSeeder + DemoSeeder.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "1. Sécurité : accès refusés",
+   "item": [
+    {
+     "name": "Sans jeton → 401",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401 sans jeton\", () => pm.response.to.have.status(401));",
+         "pm.test(\"message Unauthorized\", () => pm.expect(pm.response.json().error).to.eql(\"Unauthorized\"));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/zones"
+     }
+    },
+    {
+     "name": "Jeton invalide → 401",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401 avec un jeton falsifié\", () => pm.response.to.have.status(401));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer jeton-invalide"
+       }
+      ],
+      "url": "{{baseUrl}}/api/zones"
+     }
+    },
+    {
+     "name": "Login mauvais mot de passe → 401",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401 si le mot de passe est faux\", () => pm.response.to.have.status(401));",
+         "pm.test(\"pas de jeton renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"token\"));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"{{adminEmail}}\", \"password\": \"mauvais-mot-de-passe\"}"
+      }
+     }
+    },
+    {
+     "name": "Login email inconnu → 401 (même réponse)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401 si l'email est inconnu\", () => pm.response.to.have.status(401));",
+         "pm.test(\"même message qu'un mauvais mot de passe\", () => pm.expect(pm.response.json().error).to.eql(\"Invalid credentials\"));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"inconnu@smartdisplay.local\", \"password\": \"x\"}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "2. Connexion JWT",
+   "item": [
+    {
+     "name": "Login admin → 200 + jeton",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "const j = pm.response.json();",
+         "pm.test(\"un jeton JWT est renvoyé\", () => pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/));",
+         "pm.collectionVariables.set(\"token\", j.token);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"{{adminEmail}}\", \"password\": \"{{adminPassword}}\"}"
+      }
+     }
+    },
+    {
+     "name": "Route protégée avec jeton → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"le jeton porte l'email\", () => pm.expect(pm.response.json().message).to.include(pm.variables.get(\"adminEmail\")));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/protected"
+     }
+    }
+   ]
+  },
+  {
+   "name": "3. Référentiel",
+   "item": [
+    {
+     "name": "Liste des zones",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"tableau non vide\", () => { const j = pm.response.json(); pm.expect(j).to.be.an(\"array\").that.is.not.empty; });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/zones"
+     }
+    },
+    {
+     "name": "Salle F101",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"code f101 et sa zone\", () => { const j = pm.response.json(); pm.expect(j.code).to.eql(\"f101\"); pm.expect(j).to.have.property(\"zone_code\"); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/rooms/f101"
+     }
+    },
+    {
+     "name": "Salle inconnue → 404",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/rooms/salle-inexistante"
+     }
+    }
+   ]
+  },
+  {
+   "name": "4. Mesures",
+   "item": [
+    {
+     "name": "Ajouter une mesure → 201",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "const j = pm.response.json();",
+         "pm.test(\"un id est renvoyé\", () => pm.expect(Number(j.id)).to.be.above(0));",
+         "pm.collectionVariables.set(\"measurementId\", j.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"room_code\": \"f101\", \"type\": \"pm25\", \"value\": 12.3, \"unit\": \"µg/m³\"}"
+      }
+     }
+    },
+    {
+     "name": "Lire la mesure",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"valeurs enregistrées\", () => { const j = pm.response.json(); pm.expect(j.room_code).to.eql(\"f101\"); pm.expect(j.type).to.eql(\"pm25\"); pm.expect(Number(j.value)).to.eql(12.3); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements/{{measurementId}}"
+     }
+    },
+    {
+     "name": "Historique de la salle",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"la mesure est dans l'historique\", () => pm.expect(pm.response.json().some(m => Number(m.value) === 12.3)).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements?room=f101&type=pm25"
+     }
+    },
+    {
+     "name": "Historique sans salle → 400",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400 si le paramètre room manque\", () => pm.response.to.have.status(400));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements"
+     }
+    },
+    {
+     "name": "Dernières valeurs de la salle",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"contient pm25\", () => pm.expect(pm.response.json().map(m => m.type)).to.include(\"pm25\"));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/rooms/f101/latest"
+     }
+    },
+    {
+     "name": "Mesure dans une salle inconnue → 404",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"room_code\": \"salle-inexistante\", \"type\": \"pm25\", \"value\": 1, \"unit\": \"µg/m³\"}"
+      }
+     }
+    },
+    {
+     "name": "Supprimer la mesure → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements/{{measurementId}}"
+     }
+    },
+    {
+     "name": "Mesure supprimée → 404",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404 après suppression\", () => pm.response.to.have.status(404));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/measurements/{{measurementId}}"
+     }
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "token",
+   "value": ""
+  },
+  {
+   "key": "measurementId",
+   "value": ""
+  }
+ ]
+}
