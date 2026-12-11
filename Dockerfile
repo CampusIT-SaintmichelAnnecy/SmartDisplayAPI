@@ -1,6 +1,9 @@
 # PHP 8.4 avec Apache
 FROM php:8.3-apache
 
+# Securite : ne pas annoncer la version de PHP (en-tete X-Powered-By)
+RUN echo "expose_php = Off" > "$PHP_INI_DIR/conf.d/zz-securite.ini"
+
 # unzip : nécessaire à Composer pour installer les dépendances (--prefer-dist)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip \
