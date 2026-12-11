@@ -57,6 +57,7 @@ smartdisplay-houda.denmarkeast.cloudapp.azure.com {
         Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
         Permissions-Policy "camera=(), microphone=(), geolocation=()"
         -Server
+        -X-Powered-By
     }
 }
 
@@ -68,5 +69,6 @@ smartdisplay-houda.denmarkeast.cloudapp.azure.com:3001 {
         X-Content-Type-Options "nosniff"
         Referrer-Policy "no-referrer"
         -Server
+        -X-Powered-By
     }
 }
