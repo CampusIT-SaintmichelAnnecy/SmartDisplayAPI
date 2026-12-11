@@ -15,6 +15,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "3001:3001"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./mosquitto/certs/ca.crt:/srv/mqtt-ca.crt:ro
@@ -22,6 +23,17 @@ services:
       - caddy_config:/config
     networks:
       - backend
+  # Supervision : tableau de bord + alertes, publie seulement via Caddy (HTTPS, port 3001)
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: smartdisplay-kuma
+    restart: unless-stopped
+    mem_limit: 256m
+    volumes:
+      - kuma_data:/app/data
+    networks:
+      - backend
 volumes:
+  kuma_data:
   caddy_data:
   caddy_config:
