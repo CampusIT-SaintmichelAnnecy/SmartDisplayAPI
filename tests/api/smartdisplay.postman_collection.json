@@ -686,6 +686,55 @@
      }
     },
     {
+     "name": "Reader ne peut pas lister les comptes → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403 : la liste des comptes (emails) est réservée à admin\", () => pm.response.to.have.status(403));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{readerToken}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/users"
+     }
+    },
+    {
+     "name": "Admin peut lister les comptes → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"le compte reader est dans la liste\", () => pm.expect(pm.response.json().some(u => u.email === \"lecteur-ci@smartdisplay.local\")).to.be.true);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/users"
+     }
+    },
+    {
      "name": "Admin supprime le compte reader → 200",
      "event": [
       {
