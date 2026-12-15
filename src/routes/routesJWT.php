@@ -44,9 +44,10 @@ return function (App $app) {
                 ->withHeader('Content-Type', 'application/json');
         }
 
-        // Génération du JWT avec id, email et rôle
+        // Génération du JWT avec id, name, email et rôle
         $token = JwtHelper::generateToken([
             'id'    => (int) $user['id'],
+            'name'  => $user['name'],
             'email' => $user['email'],
             'role'  => $user['role'],
         ]);
@@ -54,8 +55,10 @@ return function (App $app) {
         // Réponse du login
         $response->getBody()->write(json_encode([
             'token' => $token,
-            'user' => [
+            'role'  => $user['role'],
+            'user'  => [
                 'id'    => (int) $user['id'],
+                'name'  => $user['name'],
                 'email' => $user['email'],
                 'role'  => $user['role'],
             ]
@@ -71,6 +74,7 @@ return function (App $app) {
 
         $response->getBody()->write(json_encode([
             'id'    => $user->id,
+            'name'  => $user->name,
             'email' => $user->email,
             'role'  => $user->role,
         ]));
